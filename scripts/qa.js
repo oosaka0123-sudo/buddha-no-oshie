@@ -26,6 +26,17 @@ for(const p of htmlFiles){
  }
  const cm=s.match(/<link rel="canonical" href="([^"]+)"/);
  if(cm) canonicalUrls.push(cm[1]);
+ if(rel!=='404.html'&&!/^google[a-f0-9]+\.html$/.test(rel)){
+   if(!cm) errors.push(rel+' missing canonical');
+   else if(urlToRel(cm[1])!==rel) errors.push(rel+' canonical points to a different page');
+   if(!/<html\b[^>]*\blang="ja"/i.test(s)) errors.push(rel+' missing Japanese document language');
+   if((s.match(/<h1\b/gi)||[]).length!==1) errors.push(rel+' expected one h1');
+ }
+ for(const m of s.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)){
+   if(/^(https?:|data:)/.test(m[1]))continue;
+   const clean=m[1].split(/[?#]/)[0];
+   if(!fs.existsSync(path.resolve(path.dirname(p),clean))) errors.push(rel+' missing script: '+m[1]);
+ }
  if(/日本一|No\.?1|ナンバーワン/i.test(s)) errors.push(rel+' unsupported ranking claim');
  if(rel.startsWith('articles/') && rel!=='articles/index.html'){
    if(!s.includes('class="article-sources"')) errors.push(rel+' missing article-sources');
